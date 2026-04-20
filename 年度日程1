@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全周期年度计划本 - 精美版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        secondary: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        success: '#22C55E',
+                        dark: '#111827',
+                        light: '#F9FAFB'
+                    },
+                    boxShadow: {
+                        card: '0 20px 25px -5px rgb(0 0 0 / 0.05), 0 8px 10px -6px rgb(0 0 0 / 0.03)',
+                        glow: '0 0 20px rgb(79 70 229 / 0.15)'
+                    }
+                }
+            },
+            darkMode: 'class'
+        }
+    </script>
+    <style type="textailwindcss">
+        @layer utilities {
+            .glass { @apply bg-white/10 dark:bg-dark/20 backdrop-blur-xl border border-white/20 dark:border-white/10; }
+            .card-new { @apply rounded-xl p-6 shadow-card transition-all duration-500 hover:shadow-glow hover:-translate-y-1 overflow-hidden relative; }
+            .btn-primary { @apply bg-primary text-white px-5 py-2.5 rounded-xl shadow-lg shadow-primary/30 transition-all hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:scale-95 font-medium; }
+            .btn-secondary { @apply bg-secondary/10 text-secondary px-5 py-2.5 rounded-xl transition-all hover:bg-secondary/20 active:scale-95 font-medium; }
+            .btn-light { @apply bg-gray-100 dark:bg-gray-800/60 px-4 py-2.5 rounded-xl transition hover:bg-gray-200 dark:hover:bg-gray-700 font-medium; }
+            .input-new { @apply w-full bg-white/70 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/50 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all; }
+            .tab-button { @apply px-5 py-3 rounded-xl transition-all font-medium; }
+            .tab-active { @apply bg-primary text-white shadow-lg shadow-primary/20; }
+        }
+    </style>
+    <style>
+        @keyframes savePopup {
+            0% { opacity: 0; transform: translateY(20px); }
+            15% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .save-animation { animation: savePopup 2.3s forwards; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 min-h-screen text-gray-800 dark:text-gray-200 transition-colors duration-300">
+
+<!-- 自动保存提示 -->
+<div id="saveToast" class="fixed bottom-6 right-6 bg-success text-white px-5 py-2.5 rounded-xl shadow-xl z-50 save-animation hidden"></div>
+
+<!-- 顶部导航 -->
+<header class="sticky top-0 z-50">
+    <div class="glass py-4 px-4">
+        <div class="container mx-auto flex items-center justify-between flex-wrap gap-3">
+            <h1 class="text-[clamp(1.2rem,3vw,1.8rem)] font-bold text-primary dark:text-white flex items-center gap-2">
+                <i class="fa-solid fa-book-open text-primary"></i> 全周期计划本
+            </h1>
+            <div class="flex items-center gap-2">
+                <button id="printBtn" class="btn-light text-sm"><i class="fa-solid fa-print mr-1"></i>打印</button>
+                <button id="themeToggle" class="btn-light text-sm">
+                    <i class="fa-solid fa-moon dark:hidden"></i>
+                    <i class="fa-solid fa-sun hidden dark:inline text-warning"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 标签栏 -->
+    <div class="glass mt-1 mx-4 rounded-t-2xl shadow-md">
+        <div class="container mx-auto px-2 py-2 flex gap-2 overflow-x-auto whitespace-nowrap">
+            <button class="tab-button tab-active" data-tab="yearly">年计划</button>
+            <button class="tab-button" data-tab="monthly">月计划</button>
+            <button class="tab-button" data-tab="weekly">周计划</button>
+            <button class="tab-button" data-tab="daily">单日计划</button>
+            <button class="tab-button" data-tab="stats">数据统计</button>
+        </div>
+    </div>
+</header>
+
+<main class="container mx-auto px-4 py-10 max-w-6xl">
+<!-- 年计划 -->
+<section id="yearly" class="tab-content block space-y-6">
+    <div class="glass card-new">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-primary">
+            <i class="fa-solid fa-bullseye"></i>年度核心目标
+        </h2>
+        <textarea id="yearlyGoal" class="input-new h-36 resize-none" placeholder="写下今年的核心目标..."></textarea>
+        <div class="mt-5">
+            <h3 class="font-medium mb-2">年度目标完成进度</h3>
+            <div class="w-full bg-gray-200 dark:bg-gray-700/50 rounded-full h-5 mb-2">
+                <div id="yearlyProgress" class="bg-primary h-5 rounded-full" style="width:0%"></div>
+            </div>
+            <p class="text-right text-sm">完成度：<span id="yearlyProgressText">0</span>%</p>
+        </div>
+    </div>
+
+    <div class="glass card-new">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-secondary">
+            <i class="fa-solid fa-flag-checkered"></i>年度关键里程碑
+        </h2>
+        <div id="yearlyMilestoneList" class="space-y-3 mb-4 max-h-[300px] overflow-y-auto"></div>
+        <button id="addYearlyMilestoneBtn" class="btn-secondary w-full"><i class="fa-solid fa-plus mr-1"></i>添加里程碑</button>
+    </div>
+
+    <div id="yearMonthContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+</section>
+
+<!-- 月计划 -->
+<section id="monthly" class="tab-content hidden space-y-6">
+    <div class="glass card-new">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-primary">
+            <i class="fa-solid fa-bullseye"></i>本月核心目标
+        </h2>
+        <textarea id="monthlyGoal" class="input-new h-28 resize-none" placeholder="写下本月的核心目标..."></textarea>
+    </div>
+    <div id="monthDayContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5"></div>
+</section>
+
+<!-- 周计划 -->
+<section id="weekly" class="tab-content hidden space-y-6">
+    <div class="glass card-new">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-warning">
+            <i class="fa-solid fa-gift"></i>下周奖励设置
+        </h2>
+        <input id="weeklyReward" class="input-new" placeholder="设置完成奖励">
+    </div>
+    <div class="glass card-new">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-secondary">
+            <i class="fa-solid fa-list-check"></i>周待办拆解
+        </h2>
+        <div id="weeklyTodoList" class="space-y-3 mb-4"></div>
+        <button id="addWeeklyTodoBtn" class="btn-secondary w-full"><i class="fa-solid fa-plus mr-1"></i>添加待办</button>
+    </div>
+</section>
+
+<!-- 单日计划 -->
+<section id="daily" class="tab-content hidden space-y-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="glass card-new">
+            <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-primary">
+                <i class="fa-solid fa-bullseye"></i>今日目标
+            </h2>
+            <div id="dailyGoalList" class="space-y-3 mb-4"></div>
+            <button id="addGoalBtn" class="btn-primary w-full"><i class="fa-solid fa-plus mr-1"></i>添加目标</button>
+        </div>
+
+        <div class="glass card-new">
+            <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-secondary">
+                <i class="fa-solid fa-calendar-day"></i>时间段日程
+            </h2>
+            <div id="scheduleList" class="space-y-3"></div>
+            <button id="addTimeSlotBtn" class="btn-secondary w-full mt-3"><i class="fa-solid fa-plus mr-1"></i>添加时间段</button>
+        </div>
+
+        <div class="glass card-new">
+            <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-danger">
+                <i class="fa-solid fa-fire"></i>热量管理
+            </h2>
+            <div class="grid grid-cols-3 gap-3 mb-4">
+                <select id="gender" class="input-new text-sm"><option value="male">男</option><option value="female">女</option></select>
+                <input id="height" type="number" class="input-new" placeholder="身高">
+                <input id="weight" type="number" class="input-new" placeholder="体重">
+            </div>
+            <p class="text-sm mb-3">基础代谢：<span id="bmr" class="font-bold">0</span> kcal</p>
+            <button id="addFoodBtn" class="btn-light w-full text-sm mb-2">添加食物</button>
+            <button id="addSportBtn" class="btn-light w-full text-sm">添加运动</button>
+        </div>
+    </div>
+
+    <!-- 新增：WHO 标准喝水提醒 -->
+    <div class="glass card-new">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-blue-500">
+            <i class="fa-solid fa-water-ladder"></i>健康喝水提醒（WHO标准）
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+                <p class="text-sm mb-2">💧 7:00 起床空腹</p>
+                <div class="flex items-center gap-2">
+                    <input type="number" class="input-new w-20" value="250">
+                    <span class="text-sm">ml</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-sm mb-2">💧 9:00 工作开始</p>
+                <div class="flex items-center gap-2">
+                    <input type="number" class="input-new w-20" value="200">
+                    <span class="text-sm">ml</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-sm mb-2">💧 11:30 午餐前</p>
+                <div class="flex items-center gap-2">
+                    <input type="number" class="input-new w-20" value="200">
+                    <span class="text-sm">ml</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-sm mb-2">💧 13:30 午餐后</p>
+                <div class="flex items-center gap-2">
+                    <input type="number" class="input-new w-20" value="200">
+                    <span class="text-sm">ml</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-sm mb-2">💧 15:30 下午茶</p>
+                <div class="flex items-center gap-2">
+                    <input type="number" class="input-new w-20" value="200">
+                    <span class="text-sm">ml</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-sm mb-2">💧 17:30 下班前</p>
+                <div class="flex items-center gap-2">
+                    <input type="number" class="input-new w-20" value="200">
+                    <span class="text-sm">ml</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-sm mb-2">💧 20:00 晚休</p>
+                <div class="flex items-center gap-2">
+                    <input type="number" class="input-new w-20" value="150">
+                    <span class="text-sm">ml</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-sm font-bold text-primary">今日总喝水量</p>
+                <p class="text-xl font-bold"><span id="waterTotal">1400</span> ml</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增：每日收支记录 -->
+    <div class="glass card-new">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-warning">
+            <i class="fa-solid fa-wallet"></i>今日收支记录
+        </h2>
+        <div id="billList" class="space-y-3 mb-4"></div>
+        <button id="addBillBtn" class="btn-secondary w-full"><i class="fa-solid fa-plus mr-1"></i>添加收支</button>
+    </div>
+</section>
+
+<!-- 数据统计 -->
+<section id="stats" class="tab-content hidden space-y-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="glass card-new text-center"><h3 class="text-sm text-gray-500">年度完成度</h3><p class="text-3xl font-bold text-primary"><span id="statsYearly">0</span>%</p></div>
+        <div class="glass card-new text-center"><h3 class="text-sm text-gray-500">月度完成度</h3><p class="text-3xl font-bold text-secondary"><span id="statsMonthly">0</span>%</p></div>
+        <div class="glass card-new text-center"><h3 class="text-sm text-gray-500">周完成度</h3><p class="text-3xl font-bold text-warning"><span id="statsWeekly">0</span>%</p></div>
+        <div class="glass card-new text-center"><h3 class="text-sm text-gray-500">日完成度</h3><p class="text-3xl font-bold text-danger"><span id="statsDaily">0</span>%</p></div>
+    </div>
+
+    <!-- 年度收支报告 -->
+    <div class="glass card-new">
+        <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-warning">
+            <i class="fa-solid fa-chart-line"></i>年度收支报告
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 bg-success/10 rounded-xl">
+                <p class="text-sm">总收入</p>
+                <p class="text-2xl font-bold text-success">¥ <span id="yearIncome">0</span></p>
+            </div>
+            <div class="p-4 bg-danger/10 rounded-xl">
+                <p class="text-sm">总支出</p>
+                <p class="text-2xl font-bold text-danger">¥ <span id="yearExpense">0</span></p>
+            </div>
+            <div class="p-4 bg-primary/10 rounded-xl">
+                <p class="text-sm">年度结余</p>
+                <p class="text-2xl font-bold text-primary">¥ <span id="yearBalance">0</span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 年度身材管理报告 -->
+    <div class="glass card-new">
+        <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-purple-500">
+            <i class="fa-solid fa-dumbbell"></i>年度身材管理报告
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <p class="text-sm">首日体重</p>
+                <p class="text-xl font-bold"><span id="firstWeight">0</span> kg</p>
+            </div>
+            <div>
+                <p class="text-sm">最新体重</p>
+                <p class="text-xl font-bold"><span id="lastWeight">0</span> kg</p>
+            </div>
+            <div>
+                <p class="text-sm">最高体重</p>
+                <p class="text-xl font-bold text-danger"><span id="maxWeight">0</span> kg</p>
+            </div>
+            <div>
+                <p class="text-sm">最低体重</p>
+                <p class="text-xl font-bold text-success"><span id="minWeight">0</span> kg</p>
+            </div>
+            <div>
+                <p class="text-sm">总体变化</p>
+                <p class="text-xl font-bold" id="weightChange">0 kg</p>
+            </div>
+            <div>
+                <p class="text-sm">减脂效率</p>
+                <p class="text-xl font-bold" id="fatLossRate">0 kg/月</p>
+            </div>
+        </div>
+    </div>
+</section>
+</main>
+
+<script>
+// ==========================================
+// 自动保存系统
+// ==========================================
+const STORAGE_KEY = "planner_beautiful_v2";
+const saveToast = document.getElementById("saveToast");
+
+function loadData() {
+    const d = localStorage.getItem(STORAGE_KEY);
+    return d ? JSON.parse(d) : {};
+}
+
+function autoSave(key, value) {
+    const data = loadData();
+    data[key] = value;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    
+    saveToast.textContent = "✅ 自动保存成功";
+    saveToast.classList.remove("hidden");
+    setTimeout(() => saveToast.classList.add("hidden"), 2000);
+}
+
+function bindSave(id, key) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const data = loadData();
+    if (data[key]) el.value = data[key];
+    el.addEventListener("input", () => autoSave(key, el.value));
+}
+
+// ==========================================
+// 标签切换
+// ==========================================
+const tabs = document.querySelectorAll('.tab-button');
+const contents = document.querySelectorAll('.tab-content');
+tabs.forEach(t => {
+    t.addEventListener('click', () => {
+        tabs.forEach(x => x.classList.remove('tab-active'));
+        contents.forEach(c => c.classList.add('hidden'));
+        t.classList.add('tab-active');
+        document.getElementById(t.dataset.tab).classList.remove('hidden');
+    });
+});
+
+// ==========================================
+// 主题切换
+// ==========================================
+const themeToggle = document.getElementById('themeToggle');
+if (localStorage.theme === 'dark') document.documentElement.classList.add('dark');
+themeToggle.addEventListener('click', () => {
+    document.documentElement.classList.toggle('dark');
+    localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+});
+
+// ==========================================
+// 生成年月页面
+// ==========================================
+function generateYearCards() {
+    const c = document.getElementById('yearMonthContainer');
+    c.innerHTML = Array.from({length:12}, (_,i)=>`
+    <div class="glass card-new"><h3 class="font-semibold mb-2">${i+1}月规划</h3>
+    <textarea class="input-new h-24 resize-none" placeholder="写下${i+1}月目标..."></textarea></div>`).join('');
+}
+
+function generateMonthDays() {
+    const c = document.getElementById('monthDayContainer');
+    c.innerHTML = Array.from({length:31}, (_,i)=>`
+    <div class="glass card-new"><h3 class="font-semibold mb-2">${i+1}日计划</h3>
+    <textarea class="input-new h-20 resize-none" placeholder="当日计划..."></textarea></div>`).join('');
+}
+
+// ==========================================
+// 添加按钮
+// ==========================================
+function addItem(listId, html) {
+    const list = document.getElementById(listId);
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    list.appendChild(div);
+    autoSave(listId, list.innerHTML);
+}
+
+document.getElementById('addYearlyMilestoneBtn').onclick = ()=>addItem('yearlyMilestoneList',`<div class="flex items-center gap-3"><input type="checkbox" class="w-4 h-4"><input class="input-new flex-1" placeholder="里程碑"></div>`);
+document.getElementById('addWeeklyTodoBtn').onclick = ()=>addItem('weeklyTodoList',`<div class="flex items-center gap-3"><input type="checkbox" class="w-4 h-4"><input class="input-new flex-1" placeholder="待办"></div>`);
+document.getElementById('addGoalBtn').onclick = ()=>addItem('dailyGoalList',`<div class="flex items-center gap-3"><input type="checkbox" class="w-4 h-4"><input class="input-new flex-1" placeholder="今日目标"></div>`);
+document.getElementById('addTimeSlotBtn').onclick = ()=>addItem('scheduleList',`<div class="grid grid-cols-[80px_80px_1fr] gap-3"><input type="time" class="input-new"><input type="time" class="input-new"><input class="input-new" placeholder="日程"></div>`);
+document.getElementById('addFoodBtn').onclick = ()=>addItem('daily',`<div class="flex gap-3 mb-3"><input class="input-new flex-1 text-sm" placeholder="食物"><input type="number" class="input-new w-16" placeholder="g"></div>`);
+document.getElementById('addSportBtn').onclick = ()=>addItem('daily',`<div class="flex gap-3 mb-3"><input class="input-new flex-1 text-sm" placeholder="运动"><input type="number" class="input-new w-16" placeholder="分钟"></div>`);
+document.getElementById('addBillBtn').onclick = ()=>addItem('billList',`<div class="flex items-center gap-3"><select class="input-new w-20"><option>收入</option><option>支出</option></select><input class="input-new flex-1" placeholder="备注"><input type="number" class="input-new w-20" placeholder="金额"></div>`);
+
+// ==========================================
+// 基础代谢计算
+// ==========================================
+function calcBMR() {
+    const g = document.getElementById('gender').value;
+    const h = +document.getElementById('height').value||0;
+    const w = +document.getElementById('weight').value||0;
+    const b = g==='male' ? 10*w+6.25*h-125 : 10*w+6.25*h-150;
+    document.getElementById('bmr').textContent = Math.round(b);
+    
+    // 保存体重数据
+    const data = loadData();
+    if(!data.weights) data.weights = [];
+    data.weights.push({date: new Date().toLocaleDateString(), weight: w});
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+document.getElementById('gender').addEventListener('change', calcBMR);
+document.getElementById('height').addEventListener('input', calcBMR);
+document.getElementById('weight').addEventListener('input', calcBMR);
+
+// ==========================================
+// 喝水总量计算
+// ==========================================
+const waterInputs = document.querySelectorAll('input[value="250"], input[value="200"], input[value="150"]');
+function calcWater() {
+    let total = 0;
+    waterInputs.forEach(i=> total += +i.value||0);
+    document.getElementById('waterTotal').textContent = total;
+    autoSave('water', Array.from(waterInputs).map(i=>i.value));
+}
+waterInputs.forEach(i=> i.addEventListener('input', calcWater));
+
+// ==========================================
+// 统计报告生成
+// ==========================================
+function generateReports() {
+    const data = loadData();
+    
+    // 身材报告
+    const weights = data.weights || [];
+    if(weights.length > 0){
+        const wList = weights.map(x=>x.weight).filter(x=>x>0);
+        document.getElementById('firstWeight').textContent = wList[0]||0;
+        document.getElementById('lastWeight').textContent = wList.at(-1)||0;
+        document.getElementById('maxWeight').textContent = Math.max(...wList);
+        document.getElementById('minWeight').textContent = Math.min(...wList);
+        const change = (wList.at(-1)||0) - (wList[0]||0);
+        document.getElementById('weightChange').textContent = change.toFixed(1)+'kg';
+        const months = Math.max(weights.length/30,1);
+        document.getElementById('fatLossRate').textContent = (Math.abs(change)/months).toFixed(1)+'kg/月';
+    }
+
+    // 收支报告
+    let income=0, expense=0;
+    document.querySelectorAll('#billList select').forEach((s,i)=>{
+        const val = +document.querySelectorAll('#billList input[type="number"]')[i]?.value||0;
+        if(s.value==='收入') income+=val;
+        else expense+=val;
+    });
+    document.getElementById('yearIncome').textContent = income;
+    document.getElementById('yearExpense').textContent = expense;
+    document.getElementById('yearBalance').textContent = income-expense;
+}
+
+// ==========================================
+// 加载所有保存
+// ==========================================
+window.addEventListener('DOMContentLoaded', () => {
+    generateYearCards();
+    generateMonthDays();
+    bindSave('yearlyGoal','yearlyGoal');
+    bindSave('monthlyGoal','monthlyGoal');
+    bindSave('weeklyReward','weeklyReward');
+    calcBMR();
+    calcWater();
+    generateReports();
+});
+</script>
+</body>
+</html>
